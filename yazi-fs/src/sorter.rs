@@ -97,10 +97,11 @@ impl FilesSorter {
 	fn sort_alphabetically(&self, a: &File, b: &File) -> Ordering {
 		let (aa, bb) = normalized(a.urn().encoded_bytes(), b.urn().encoded_bytes());
 		if self.sensitive {
-			self.cmp(aa.as_bytes(), bb.as_bytes())
-		} else {
-			self.cmp_insensitive(aa.as_bytes(), bb.as_bytes())
+			return self.cmp(aa.as_bytes(), bb.as_bytes());
 		}
+
+		let ord = self.cmp_insensitive(aa.as_bytes(), bb.as_bytes());
+		if ord == Ordering::Equal { self.cmp(aa.as_bytes(), bb.as_bytes()) } else { ord }
 	}
 
 	#[inline(always)]
@@ -195,5 +196,29 @@ mod tests {
 		let nfc = names.iter().position(|n| n == "\u{e9}.txt").unwrap();
 		let nfd = names.iter().position(|n| n == "e\u{301}a.txt").unwrap();
 		assert_eq!(nfc.abs_diff(nfd), 1, "names: {names:?}");
+	}
+
+	#[test]
+	fn sorts_case_insensitive_canonical_ties_together() {
+		let mut items = vec![
+			file("e\u{301}a.txt"),
+			file("\u{e9}A.txt"),
+			file("\u{e9}a.txt"),
+		];
+		let sorter = FilesSorter {
+			by: SortBy::Alphabetical,
+			sensitive: false,
+			..Default::default()
+		};
+		sorter.sort(&mut items, &Default::default(), &Default::default());
+
+		let names = names(&items);
+		let mut positions = ["e\u{301}a.txt", "\u{e9}A.txt", "\u{e9}a.txt"]
+			.iter()
+			.map(|name| names.iter().position(|n| n == name).unwrap())
+			.collect::<Vec<_>>();
+		positions.sort_unstable();
+		let start = positions[0];
+		assert_eq!(positions, vec![start, start + 1, start + 2], "names: {names:?}");
 	}
 }
