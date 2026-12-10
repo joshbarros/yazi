@@ -30,7 +30,11 @@ impl Actor for Sync {
 			f.entries.set_sorter(sorter);
 			let changed = f.entries.catchup_revision();
 			if changed {
-				render!(f.repos(hovered.as_ref().map(|k| k.dyn_path())));
+				if f.has_trace() {
+					render!(f.repos(None));
+				} else {
+					render!(f.repos(hovered.as_ref().map(|k| k.dyn_path())));
+				}
 			}
 			render_and!(changed)
 		};

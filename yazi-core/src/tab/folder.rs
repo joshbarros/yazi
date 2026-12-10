@@ -166,6 +166,8 @@ impl Folder {
 
 	pub fn retrace(&mut self) { self.trace = self.hovered_key().owned().or(self.trace.take()); }
 
+	pub fn has_trace(&self) -> bool { self.trace.is_some() }
+
 	#[inline]
 	pub(crate) fn invalidate(&mut self) { self.stale = true; }
 
